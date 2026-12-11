@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && sass styles/main.scss dist/css/main.css --no-source-map",
     "watch": "tsc -p tsconfig.json --watch",
-    "test": "node tools/smoke.mjs && node tools/dom-test.mjs",
+    "test": "node tools/smoke.mjs && node tools/dom-test.mjs && node tools/contract-test.mjs",
     "serve": "node tools/serve.mjs"
   },
   "devDependencies": {

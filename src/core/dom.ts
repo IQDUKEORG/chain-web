@@ -61,6 +61,8 @@ const ICON_PATHS: Record<string, string> = {
   dot: 'M12 12h.01',
 }
 
+export const ICON_NAMES: readonly string[] = Object.keys(ICON_PATHS)
+
 export function icon(name: string, size = 16): SVGElement {
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')

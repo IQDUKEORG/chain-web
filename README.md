@@ -18,6 +18,8 @@ layout（左菜单 + 顶栏）由应用外壳 `src/core/app.ts` 提供，hash �
 ## 生成契约
 
 - AI 生成层位于 `src/pages/`，每个页面一个类，**只实现配置方法，不写 DOM、不写样式**。
+- 契约由 `tools/contract-test.mjs` 强制：子类原型链只允许配置方法（覆写 `mount`/`content` 即红）、
+  import 只允许基类与 schema、配置 JSON 往返守恒、widget/render/tone/图标全部查目录。
 - 控件（`widget`）、单元格渲染（`render`）、语义色（`tone`）是受控枚举，渲染器查表映射到组件库实现。
 - 查询字段 → API 参数 → 分页字段的映射必须显式声明（`param` / `pageParam` 语义由基类固定）。
 - 配置全部是可序列化字面量，同一份契约未来可直接下发 JSON 或喂给可视化搭建器。
@@ -29,7 +31,7 @@ layout（左菜单 + 顶栏）由应用外壳 `src/core/app.ts` 提供，hash �
 src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳路由
 src/pages/       AI 生成层示例：overview / users / dict / depts / home
 styles/          SCSS：tokens / base / components / admin / portal
-tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试
+tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试；contract-test.mjs 生成契约测试
 ```
 
 ## 构建与验证
@@ -37,7 +39,7 @@ tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.m
 ```bash
 npm install
 npm run build     # tsc + sass → dist/
-npm test          # 数据层 13 例 + jsdom 渲染器 13 例
+npm test          # 数据层 13 例 + jsdom 渲染器 13 例 + 生成契约 6 例
 npm run serve     # http://localhost:5173/
 ```
 
@@ -48,12 +50,14 @@ npm run serve     # http://localhost:5173/
 - 新增必填校验、编辑合并、删除确认、**撤销恢复必须还原同一 id**
 - 字典主从切换与计数联动、树选过滤、只读查看、批量选择
 - 响应对象是快照，外部篡改不回写数据源（对齐框架「结果不可变」红线）
+- 生成契约：子类不得覆写封闭渲染方法、管理页配置可序列化、受控枚举与图标目录、AI 层 import 白名单
+  （含反向用例：故意覆写 mount / 越界 import 必须被守卫拒绝）
 
 ## 注意事项 / 限制
 
 - **mock 数据**：接口为内置种子数据 + 模拟延迟，刷新页面即复位；未接真实后端、无鉴权。
-- **渲染方法封闭靠约定**：TypeScript 没有 `final`，子类覆写 `mount`/`content` 目前靠评审拦截，
-  后续应加 lint 规则强制（已在门户「设计约束」中如实声明）。
+- **渲染方法封闭在测试期强制，而非编译期**：TypeScript 没有 `final`，`tools/contract-test.mjs`
+  通过原型链检查 + 源码扫描拦截覆写与越界 import，随 `npm test` / CI 运行；编译期仍无法阻止子类声明 `mount`。
 - 仅同步渲染，无异步页面基类；无 SSR；路由为 hash 原型级实现。
 - 浏览器兼容目标为现代浏览器（使用了 `color-mix`、`backdrop-filter`），旧浏览器未做降级。
 - 门户页区块目录是封闭集合，目录外的交互需求需要先扩展基类助手，不允许子类直接写 DOM。
