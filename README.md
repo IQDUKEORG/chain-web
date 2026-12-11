@@ -1,0 +1,65 @@
+# Chain Web（原型 v0.1）
+
+与 `chain-executor` 四语言框架同构的前端约束实验：**基类封闭渲染，AI 生成的子类只声明配置**。
+本目录是 web 部分的可运行原型，用于讨论页面分类与生成契约，尚未接入真实后端。
+
+## 页面分类 → 基类
+
+| 分类 | 基类 | 子类需要声明 |
+|------|------|--------------|
+| 1. 管理后台 layout（+ 概览） | `AdminPage` / `OverviewPage` | title、menuKey、概览接口、快捷入口 |
+| 2. layout + 查询项 + 列表 + 分页 | `QueryTablePage` | 列表接口、查询字段、列、表单字段、rowKey |
+| 3. layout + 字典 | `DictPage` | 类型/字典项接口、字典项列与表单 |
+| 4. layout + treelist | `TreeListPage` | 树接口、列表接口、过滤参数名、列 |
+| 5. 前端展示主页面 | `PortalPage` | 品牌、导航、用区块目录（hero/卡片/代码/数字/规则/CTA）拼装 |
+
+layout（左菜单 + 顶栏）由应用外壳 `src/core/app.ts` 提供，hash 路由切换内容区。
+
+## 生成契约
+
+- AI 生成层位于 `src/pages/`，每个页面一个类，**只实现配置方法，不写 DOM、不写样式**。
+- 控件（`widget`）、单元格渲染（`render`）、语义色（`tone`）是受控枚举，渲染器查表映射到组件库实现。
+- 查询字段 → API 参数 → 分页字段的映射必须显式声明（`param` / `pageParam` 语义由基类固定）。
+- 配置全部是可序列化字面量，同一份契约未来可直接下发 JSON 或喂给可视化搭建器。
+- SCSS 只存在于 `styles/`（组件库内部），通过 CSS 变量主题 token 换肤。
+
+## 目录
+
+```
+src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳路由
+src/pages/       AI 生成层示例：overview / users / dict / depts / home
+styles/          SCSS：tokens / base / components / admin / portal
+tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试
+```
+
+## 构建与验证
+
+```bash
+npm install
+npm run build     # tsc + sass → dist/
+npm test          # 数据层 13 例 + jsdom 渲染器 13 例
+npm run serve     # http://localhost:5173/
+```
+
+测试钉住的语义（对应 agents.md 的 executable spec 文化）：
+
+- 查询参数映射、日期范围闭区间、部门过滤含子部门递归
+- 分页切片与 total 守恒、排序 asc/desc/off 循环
+- 新增必填校验、编辑合并、删除确认、**撤销恢复必须还原同一 id**
+- 字典主从切换与计数联动、树选过滤、只读查看、批量选择
+- 响应对象是快照，外部篡改不回写数据源（对齐框架「结果不可变」红线）
+
+## 注意事项 / 限制
+
+- **mock 数据**：接口为内置种子数据 + 模拟延迟，刷新页面即复位；未接真实后端、无鉴权。
+- **渲染方法封闭靠约定**：TypeScript 没有 `final`，子类覆写 `mount`/`content` 目前靠评审拦截，
+  后续应加 lint 规则强制（已在门户「设计约束」中如实声明）。
+- 仅同步渲染，无异步页面基类；无 SSR；路由为 hash 原型级实现。
+- 浏览器兼容目标为现代浏览器（使用了 `color-mix`、`backdrop-filter`），旧浏览器未做降级。
+- 门户页区块目录是封闭集合，目录外的交互需求需要先扩展基类助手，不允许子类直接写 DOM。
+
+## 与讨论稿的差异
+
+- 讨论中的「schema 对象」与「基类」在本原型中合一：配置方法返回的就是可序列化 schema 字面量，
+  基类是 schema 的生产者 + 渲染器，两种形态不冲突。
+- 字典页按两级主从实现（左类型右字典项）；treelist 按左树右表联动实现，树形表格未做。

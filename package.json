@@ -1,0 +1,18 @@
+{
+  "name": "chain-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Schema-driven page framework: base classes render, subclasses only declare config.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && sass styles/main.scss dist/css/main.css --no-source-map",
+    "watch": "tsc -p tsconfig.json --watch",
+    "test": "node tools/smoke.mjs && node tools/dom-test.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^22.1.0",
+    "sass": "~1.77.8",
+    "typescript": "~5.5.4"
+  }
+}
