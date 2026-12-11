@@ -1,4 +1,5 @@
 import { h } from './dom.js'
+import { initThemes } from './theme.js'
 import { AdminPage } from './pages/admin-page.js'
 import { PortalPage } from './pages/portal-page.js'
 import { HashRouter } from './router.js'
@@ -37,6 +38,8 @@ function mountPortal(): void {
   portal.mount(app)
   document.getElementById('splash')?.remove()
 }
+
+initThemes()
 
 const router = new HashRouter('#/home')
 router

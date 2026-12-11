@@ -2,6 +2,7 @@ import { clear, h, icon } from './dom.js'
 import { ApiBinding, MenuNode } from './schema.js'
 import { request } from './mock.js'
 import { toast } from './ui.js'
+import { openThemePanel } from './theme-panel.js'
 
 export interface Shell {
   root: HTMLElement
@@ -58,6 +59,7 @@ export function buildShell(menuApi: ApiBinding = { url: '/api/menus' }): Shell {
         h(
           'div',
           { class: 'topbar__right' },
+          h('button', { class: 'icon-btn', 'aria-label': '主题设置', title: '主题设置', onClick: () => openThemePanel() }, icon('palette', 17)),
           h('button', { class: 'icon-btn', 'aria-label': '通知', onClick: () => toast('没有新通知', 'info') }, icon('bell', 17)),
           h('span', { class: 'avatar' }, '链'),
           h('span', { class: 'topbar__user' }, '管理员')

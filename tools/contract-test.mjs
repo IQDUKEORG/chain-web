@@ -209,4 +209,36 @@ test('guardRejectsUnknownIconAndForbiddenImport', () => {
   assert.deepEqual(sourceViolations("import { toast } from '../core/ui.js'"), ['import ../core/ui.js'])
 })
 
+// ── 主题契约：调色板唯一来源是 themes.ts，样式只准引用 token ──
+const { BUILTIN_THEMES, TOKEN_KEYS } = await import(dist('core/themes.js'))
+
+test('themesAreSerializableTokenCompleteAndUnique', () => {
+  const keys = BUILTIN_THEMES.map((t) => t.key)
+  assert.equal(new Set(keys).size, keys.length, '主题 key 重复')
+  assert.ok(BUILTIN_THEMES.length >= 1 && BUILTIN_THEMES.length <= 2, '内置主题数量应为 1-2 个')
+  for (const t of BUILTIN_THEMES) {
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(t)), t, `${t.key} 含不可序列化值`)
+    assert.deepEqual(Object.keys(t.tokens).sort(), [...TOKEN_KEYS].sort(), `${t.key} token 集合与契约不一致`)
+    assert.ok(['light', 'dark'].includes(t.scheme), `${t.key}.scheme 非法`)
+    for (const [k, v] of Object.entries(t.tokens)) assert.ok(typeof v === 'string' && v.length > 0, `${t.key}.${k} 空值`)
+  }
+})
+
+test('stylesContainNoRawColorsOnlyThemeTokens', () => {
+  for (const f of readdirSync(path.join(ROOT, 'styles')).filter((f) => f.endsWith('.scss'))) {
+    const src = readFileSync(path.join(ROOT, 'styles', f), 'utf8')
+    const literals = [...(src.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []), ...(src.match(/rgba?\(/g) ?? [])]
+    assert.deepEqual(literals, [], `${f} 含未主题化的颜色字面量：${literals.slice(0, 5).join(', ')}`)
+  }
+})
+
+test('themesCssCoversEveryBuiltinAndRootFallback', () => {
+  const css = readFileSync(path.join(ROOT, 'dist/css/themes.css'), 'utf8')
+  assert.ok(css.includes(':root {'), '缺 :root 兜底（JS 启动前首屏需要完整 token）')
+  for (const t of BUILTIN_THEMES) {
+    assert.ok(css.includes(`[data-theme="${t.key}"]`), `themes.css 缺主题 ${t.key}`)
+  }
+  for (const k of TOKEN_KEYS) assert.ok(css.includes(`${k}:`), `themes.css 缺 token ${k}`)
+})
+
 console.log(`\n${passed} contract tests passed`)

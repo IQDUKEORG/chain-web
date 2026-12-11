@@ -1,4 +1,5 @@
 import { h, icon } from '../dom.js'
+import { openThemePanel } from '../theme-panel.js'
 
 export interface PortalSection {
   id: string
@@ -65,25 +66,25 @@ const CHAIN_SVG = `
 <svg viewBox="0 0 440 440" fill="none" aria-hidden="true">
   <defs>
     <linearGradient id="gAmber" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f2a33c"/><stop offset="1" stop-color="#e05a33"/>
+      <stop offset="0" stop-color="var(--amber)"/><stop offset="1" stop-color="var(--ember)"/>
     </linearGradient>
     <linearGradient id="gTeal" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#3a8fb7"/>
+      <stop offset="0" stop-color="var(--teal)"/><stop offset="1" stop-color="var(--info)"/>
     </linearGradient>
   </defs>
   <g class="chain-orbit">
-    <circle cx="220" cy="220" r="196" stroke="#2bb3a3" stroke-opacity=".28" stroke-dasharray="3 10"/>
-    <circle cx="220" cy="24" r="5" fill="#2bb3a3"/>
-    <circle cx="416" cy="220" r="4" fill="#f2a33c"/>
-    <circle cx="220" cy="416" r="3.5" fill="#e05a33"/>
+    <circle cx="220" cy="220" r="196" stroke="var(--teal)" stroke-opacity=".28" stroke-dasharray="3 10"/>
+    <circle cx="220" cy="24" r="5" fill="var(--teal)"/>
+    <circle cx="416" cy="220" r="4" fill="var(--amber)"/>
+    <circle cx="220" cy="416" r="3.5" fill="var(--ember)"/>
   </g>
   <g class="chain-links">
     <rect x="120" y="150" width="130" height="76" rx="38" transform="rotate(-32 185 188)" stroke="url(#gTeal)" stroke-width="13"/>
     <rect x="190" y="214" width="130" height="76" rx="38" transform="rotate(-32 255 252)" stroke="url(#gAmber)" stroke-width="13"/>
   </g>
-  <circle cx="150" cy="120" r="2.5" fill="#f2a33c" fill-opacity=".7"/>
-  <circle cx="330" cy="150" r="2" fill="#2bb3a3" fill-opacity=".7"/>
-  <circle cx="300" cy="340" r="2.5" fill="#e05a33" fill-opacity=".6"/>
+  <circle cx="150" cy="120" r="2.5" fill="var(--amber)" fill-opacity=".7"/>
+  <circle cx="330" cy="150" r="2" fill="var(--teal)" fill-opacity=".7"/>
+  <circle cx="300" cy="340" r="2.5" fill="var(--ember)" fill-opacity=".6"/>
 </svg>`
 
 /**
@@ -113,6 +114,7 @@ export abstract class PortalPage {
       h(
         'div',
         { class: 'pnav__right' },
+        h('button', { class: 'icon-btn pnav__theme', 'aria-label': '主题设置', title: '主题设置', onClick: () => openThemePanel() }, icon('palette', 17)),
         h('button', { class: 'btn btn--primary btn--sm pnav__cta', onClick: () => { location.hash = this.cta.route } }, this.cta.label, icon('arrow-right', 14)),
         h('button', { class: 'icon-btn pnav__burger', 'aria-label': '菜单', onClick: () => menuPanel.classList.toggle('is-open') }, icon('menu', 18))
       ),

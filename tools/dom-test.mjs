@@ -13,6 +13,7 @@ globalThis.document = dom.window.document
 globalThis.location = dom.window.location
 globalThis.HTMLElement = dom.window.HTMLElement
 globalThis.Event = dom.window.Event
+globalThis.localStorage = dom.window.localStorage
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window)
 globalThis.IntersectionObserver = class {
   observe() {}
@@ -294,6 +295,86 @@ await test('portalAssemblesSectionsFromCatalog', async () => {
   assert.equal(host.querySelectorAll('.rule').length, 4)
   assert.ok(host.querySelector('.pfooter'))
   page.unmount()
+})
+
+// ── 主题系统 ─────────────────────────────────────────
+const themeMod = await import('../dist/js/core/theme.js')
+const { BUILTIN_THEMES, TOKEN_KEYS } = await import('../dist/js/core/themes.js')
+const { openThemePanel } = await import('../dist/js/core/theme-panel.js')
+
+await test('themeInitAppliesDefaultAndPersistsChoice', async () => {
+  themeMod.initThemes()
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'forge')
+  themeMod.applyTheme('celadon')
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'celadon')
+  assert.equal(localStorage.getItem('chain-web.theme'), 'celadon')
+  themeMod.initThemes()
+  assert.equal(themeMod.currentThemeKey(), 'celadon', 'reload restores saved choice')
+})
+
+await test('registerThemeValidatesTokensAndInjectsStyle', async () => {
+  const base = BUILTIN_THEMES[0]
+  assert.throws(() => themeMod.registerTheme({ ...base, key: 'broken', tokens: { '--paper': '#fff' } }), /缺少 token/)
+  const custom = { ...base, key: 'qa-custom', name: 'QA 主题', tokens: { ...base.tokens, '--amber': '#123456' } }
+  themeMod.registerTheme(custom)
+  const style = document.querySelector('style[data-chain-theme="qa-custom"]')
+  assert.ok(style.textContent.includes('--amber: #123456'))
+  assert.equal(themeMod.removeTheme('forge'), false, 'builtin cannot be removed')
+  themeMod.applyTheme('qa-custom')
+  assert.equal(themeMod.removeTheme('qa-custom'), true)
+  assert.equal(themeMod.currentThemeKey(), 'forge', 'removing active falls back to default')
+  assert.equal(document.querySelector('style[data-chain-theme="qa-custom"]'), null)
+})
+
+await test('themePanelAppliesBuiltinsAndEditsLiveWithSaveCancel', async () => {
+  $$('.toast').forEach((t) => t.remove())
+  openThemePanel()
+  await until(() => $('.drawer .theme-card'), 'theme panel open')
+  assert.equal($$('.theme-card').length, 2)
+  $$('.theme-card')[1].click()
+  await until(() => document.documentElement.getAttribute('data-theme') === 'celadon', 'card applies theme')
+  assert.ok($('.theme-card.is-active').textContent.includes('青瓷'))
+
+  clickText('.theme-card__actions button', '定制')
+  await until(() => $('.theme-editor input[type="color"]'), 'editor open')
+  const color = $('.theme-editor input[type="color"]')
+  color.value = '#225588'
+  color.dispatchEvent(new Event('input', { bubbles: true }))
+  await until(() => document.documentElement.getAttribute('data-theme') === 'draft-preview', 'live draft preview')
+  assert.ok(document.querySelector('style[data-chain-theme="draft-preview"]').textContent.includes('#225588'))
+
+  clickText('.drawer__foot button', '取消')
+  await until(() => document.documentElement.getAttribute('data-theme') === 'celadon', 'cancel reverts')
+  assert.equal(document.querySelector('style[data-chain-theme="draft-preview"]'), null)
+
+  clickText('.theme-card__actions button', '定制')
+  await until(() => $('.theme-editor input[type="color"]'), 'editor again')
+  $('.theme-editor__name input').value = 'QA 定制主题'
+  clickText('.drawer__foot button', '保存主题')
+  await until(() => themeMod.currentThemeKey().startsWith('custom-'), 'saved custom active')
+  assert.ok(JSON.parse(localStorage.getItem('chain-web.custom-themes')).some((t) => t.name === 'QA 定制主题'))
+  assert.equal(document.querySelector('style[data-chain-theme="draft-preview"]'), null)
+
+  $('.theme-card.is-active .btn--danger-ghost').click()
+  await until(() => $('.confirm'), 'delete confirm')
+  clickText('.confirm__footer button', '删除')
+  await until(() => !themeMod.currentThemeKey().startsWith('custom-'), 'deleted falls back')
+  clickText('.toast__action', '撤销')
+  await until(() => JSON.parse(localStorage.getItem('chain-web.custom-themes')).some((t) => t.name === 'QA 定制主题'), 'undo restores theme')
+
+  clickText('.drawer__foot button', '关闭')
+  await until(() => !$('.drawer'), 'panel closed')
+})
+
+await test('themeJsonExportImportRoundTrip', async () => {
+  const json = themeMod.exportTheme('forge')
+  const parsed = JSON.parse(json)
+  assert.deepEqual(Object.keys(parsed.tokens).sort(), [...TOKEN_KEYS].sort())
+  const imported = themeMod.importTheme(JSON.stringify({ ...parsed, key: 'qa-import', name: '导入主题' }))
+  assert.equal(imported.key, 'qa-import')
+  assert.throws(() => themeMod.importTheme(json), /已存在/)
+  assert.throws(() => themeMod.importTheme('{bad'), /JSON/)
+  themeMod.removeTheme('qa-import')
 })
 
 console.log(`\n${passed} DOM tests passed`)

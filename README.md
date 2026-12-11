@@ -24,23 +24,41 @@ hash 路由独立在 `src/core/router.ts`（精确匹配 + otherwise 回退）�
 - 控件（`widget`）、单元格渲染（`render`）、语义色（`tone`）是受控枚举，渲染器查表映射到组件库实现。
 - 查询字段 → API 参数 → 分页字段的映射必须显式声明（`param` / `pageParam` 语义由基类固定）。
 - 配置全部是可序列化字面量，同一份契约未来可直接下发 JSON 或喂给可视化搭建器。
-- SCSS 只存在于 `styles/`（组件库内部），通过 CSS 变量主题 token 换肤。
+- SCSS 只存在于 `styles/`（组件库内部），**不允许出现任何颜色字面量**，全部引用主题 token
+  （契约测试扫描 `#hex` / `rgb(` / `rgba(`，出现即红）。
+
+## 主题系统
+
+调色板唯一来源是 `src/core/themes.ts`：每个主题是一份可序列化的 token 表（164 个 CSS 变量，
+含语义色、渐变、氛围背景、滚动条、代码高亮等），键集合由契约测试钉住。
+
+- **内置主题 2 个**：`forge` 熔链（深色侧栏 + 暖纸底 + 琥珀/烬橙强调）、
+  `celadon` 青瓷（浅色侧栏 + 瓷白底 + 靛蓝/黛青强调）。
+- **用户自定义**：管理顶栏与门户导航的「主题设置」打开主题面板——主题库即点即换；
+  「定制」进入编辑器，11 个核心色改动即时预览（渐变/氛围背景随主色自动派生），
+  保存后写入 localStorage；删除自定义主题可在提示中撤销。
+- **JSON 导入导出**：导出当前主题全量 token JSON，粘贴导入即注册并启用；
+  key 冲突、token 缺漏/多余、非法 JSON 均显式报错。
+- 构建期 `tools/build-themes.mjs` 生成 `dist/css/themes.css`（`:root` 兜底 = 首屏 JS 启动前
+  就有完整 token + 每个内置主题一个 `[data-theme]` 块）；自定义主题运行时注入
+  `<style data-chain-theme>`。当前选择持久化在 `chain-web.theme`，刷新恢复。
 
 ## 目录
 
 ```
-src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳（shell.ts）、路由（router.ts）、装配（app.ts）
+src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳（shell.ts）、路由（router.ts）、
+                 主题（themes.ts 调色板 / theme.ts 注册表 / theme-panel.ts 面板）、装配（app.ts）
 src/pages/       AI 生成层示例：overview / users / dict / depts / home
-styles/          SCSS：tokens / base / components / admin / portal
-tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试；contract-test.mjs 生成契约测试
+styles/          SCSS：tokens（仅字体/圆角）/ base / components / admin / portal，颜色全部走主题 token
+tools/           serve.mjs 静态服务；build-themes.mjs 主题 CSS 生成；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试；contract-test.mjs 生成契约测试
 ```
 
 ## 构建与验证
 
 ```bash
 npm install
-npm run build     # tsc + sass → dist/
-npm test          # 数据层 14 例 + jsdom 渲染器 16 例 + 生成契约 6 例
+npm run build     # tsc → build-themes（生成 themes.css）→ sass → dist/
+npm test          # 数据层 14 例 + jsdom 渲染器 20 例 + 生成契约 9 例
 npm run serve     # http://localhost:5173/
 ```
 
@@ -55,6 +73,11 @@ npm run serve     # http://localhost:5173/
 - 响应对象是快照，外部篡改不回写数据源（对齐框架「结果不可变」红线）
 - 生成契约：子类不得覆写封闭渲染方法、管理页配置可序列化、受控枚举与图标目录、AI 层 import 白名单
   （含反向用例：故意覆写 mount / 越界 import 必须被守卫拒绝）
+- 主题：默认 forge、选择持久化且刷新恢复；token 缺漏拒绝注册；内置主题不可删除；
+  删除使用中的自定义主题回退默认；面板即点即换、编辑即时预览、取消还原、保存落盘、删除可撤销；
+  JSON 导出 token 全量、导入 key 冲突/坏 JSON 显式报错
+- 主题契约：内置主题 1–2 个、key 唯一、可序列化、token 集合与契约一致；
+  `styles/` 零颜色字面量；`themes.css` 覆盖 `:root` 兜底与每个内置主题
 
 ## 注意事项 / 限制
 
@@ -64,6 +87,10 @@ npm run serve     # http://localhost:5173/
 - 仅同步渲染，无异步页面基类；无 SSR；路由为 hash 原型级实现。
 - 浏览器兼容目标为现代浏览器（使用了 `color-mix`、`backdrop-filter`），旧浏览器未做降级。
 - 门户页区块目录是封闭集合，目录外的交互需求需要先扩展基类助手，不允许子类直接写 DOM。
+- **自定义主题只存本机浏览器（localStorage）**：无后端同步、不跨设备/浏览器共享，清缓存即丢失；
+  跨设备迁移请用 JSON 导出/导入。
+- 主题编辑器只暴露 11 个核心色，渐变与氛围背景随主色派生；其余 token（语义色、代码高亮等）
+  需通过导出 JSON 全量编辑后再导入，编辑器内不可逐项调整。
 
 ## 与讨论稿的差异
 
