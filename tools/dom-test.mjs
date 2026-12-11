@@ -10,6 +10,7 @@ const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
 
 globalThis.window = dom.window
 globalThis.document = dom.window.document
+globalThis.location = dom.window.location
 globalThis.HTMLElement = dom.window.HTMLElement
 globalThis.Event = dom.window.Event
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window)
@@ -205,6 +206,44 @@ await test('treeSelectionFiltersListWithDescendants', async () => {
   await until(() => host.querySelector('.pager__total').textContent === `共 ${expected} 条`, 'dept filter')
   clickText('.tree__all', '全部')
   await until(() => host.querySelector('.pager__total').textContent === '共 47 条', 'clear filter')
+})
+
+// ── 外壳菜单（接口驱动） ─────────────────────────────
+const { buildShell, setActiveMenu } = await import('../dist/js/core/shell.js')
+
+await test('shellMenuLoadsFromApiWithSkeletonAndActiveSync', async () => {
+  const shell = buildShell()
+  const host = document.createElement('div')
+  document.body.append(host)
+  host.append(shell.root)
+  assert.ok(host.querySelector('.menu-skeleton'), 'skeleton while menu in flight')
+  setActiveMenu(shell, 'users')
+  await until(() => host.querySelectorAll('.sidebar__menu .menu-item').length === 4, 'menu from api')
+  const labels = Array.from(host.querySelectorAll('.sidebar__menu .menu-item')).map((b) => b.textContent)
+  assert.deepEqual(labels, ['概览', '用户管理', '字典管理', '部门成员'])
+  assert.ok(host.querySelector('.menu-item.is-active').textContent.includes('用户管理'), 'active synced after async load')
+  assert.equal(host.querySelectorAll('.menu-skeleton').length, 0)
+  host.querySelectorAll('.sidebar__menu .menu-item')[2].click()
+  assert.equal(location.hash, '#/admin/dict')
+  shell.root.remove()
+  host.remove()
+})
+
+await test('shellMenuErrorShowsRetryAndRecovers', async () => {
+  const api = { url: '/api/menus-unavailable' }
+  const shell = buildShell(api)
+  const host = document.createElement('div')
+  document.body.append(host)
+  host.append(shell.root)
+  await until(() => host.querySelector('.menu-error'), 'menu error state')
+  assert.ok(host.querySelector('.menu-error').textContent.includes('菜单加载失败'))
+  assert.ok(host.querySelector('.menu-error').textContent.includes('接口不存在'))
+  api.url = '/api/menus'
+  host.querySelector('.menu-error button').click()
+  await until(() => host.querySelectorAll('.sidebar__menu .menu-item').length === 4, 'retry recovers')
+  assert.equal(host.querySelector('.menu-error'), null)
+  shell.root.remove()
+  host.remove()
 })
 
 // ── 概览页 ───────────────────────────────────────────

@@ -108,6 +108,16 @@ await test('responseIsSnapshotNotSharedReference', async () => {
   assert.notEqual(b.name, '被外部篡改')
 })
 
+await test('menusApiReturnsSeededNavigation', async () => {
+  const menus = await request({ url: '/api/menus' })
+  assert.deepEqual(menus.map((m) => m.key), ['overview', 'users', 'dict', 'depts'])
+  for (const m of menus) {
+    assert.ok(m.label, 'menu label')
+    assert.ok(m.icon, 'menu icon')
+    assert.ok(m.route.startsWith('#/admin/'), `menu route: ${m.route}`)
+  }
+})
+
 await test('unknownApiFailsLoudly', async () => {
   await assert.rejects(() => request({ url: '/api/nope' }), /接口不存在/)
 })

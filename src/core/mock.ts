@@ -1,4 +1,4 @@
-import { ApiBinding, OverviewData, PageResult, Row } from './schema.js'
+import { ApiBinding, MenuNode, OverviewData, PageResult, Row } from './schema.js'
 
 interface Req {
   params: Record<string, string>
@@ -202,6 +202,15 @@ register('DELETE', '/api/users/{id}', ({ id }) => {
 register('GET', '/api/depts', () =>
   depts.map((d) => ({ ...d, count: users.filter((u) => u.deptId === d.id).length }))
 )
+
+const menus: MenuNode[] = [
+  { key: 'overview', label: '概览', icon: 'dashboard', route: '#/admin/overview' },
+  { key: 'users', label: '用户管理', icon: 'users', route: '#/admin/users' },
+  { key: 'dict', label: '字典管理', icon: 'book', route: '#/admin/dict' },
+  { key: 'depts', label: '部门成员', icon: 'tree', route: '#/admin/depts' },
+]
+
+register('GET', '/api/menus', () => menus)
 
 interface DictType {
   code: string
