@@ -10,6 +10,8 @@ import { DictDemo } from '../pages/dict.js'
 import { DeptMembersPage } from '../pages/depts.js'
 import { HomePage } from '../pages/home.js'
 import { LoginDemo } from '../pages/login.js'
+import { ErrorPage } from './pages/error-page.js'
+import { NotFoundPage, ForbiddenPage, ServerErrorPage } from '../pages/errors.js'
 
 let shell: Shell | null = null
 let portal: PortalPage | null = null
@@ -50,18 +52,29 @@ function mountLogin(): void {
   document.getElementById('splash')?.remove()
 }
 
+function mountError(factory: () => ErrorPage): void {
+  const app = document.getElementById('app')!
+  portal?.unmount()
+  portal = null
+  shell = null
+  const page = factory()
+  document.title = `${page.code} · Chain Web`
+  page.mount(app)
+  document.getElementById('splash')?.remove()
+}
+
 initThemes()
 
 const router = new HashRouter('#/home')
 router
+  .register('#/home', () => mountPortal())
   .register('#/login', () => mountLogin())
+  .register('#/404', () => mountError(() => new NotFoundPage()))
+  .register('#/403', () => mountError(() => new ForbiddenPage()))
+  .register('#/500', () => mountError(() => new ServerErrorPage()))
   .register('#/admin/overview', () => mountAdmin(() => new OverviewDemo()))
   .register('#/admin/users', () => mountAdmin(() => new UsersPage()))
   .register('#/admin/dict', () => mountAdmin(() => new DictDemo()))
   .register('#/admin/depts', () => mountAdmin(() => new DeptMembersPage()))
-  .otherwise(() => {
-    // 未注册的 admin 路径回退用户管理，其余一律门户
-    if (location.hash.startsWith('#/admin/')) mountAdmin(() => new UsersPage())
-    else mountPortal()
-  })
+  .otherwise(() => mountError(() => new NotFoundPage()))
 router.start()

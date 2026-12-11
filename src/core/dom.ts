@@ -63,6 +63,7 @@ const ICON_PATHS: Record<string, string> = {
   lock: 'M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3 M12 15v2',
   'eye-off': 'M3 3l18 18 M10.6 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.2 4.2 M6.6 6.6A16.9 16.9 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.4-1 M9.9 9.9a3 3 0 0 0 4.2 4.2',
   logout: 'M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4 M15 8l4 4-4 4 M9 12h10',
+  alert: 'M12 3 2 20h20z M12 9v5 M12 17h.01',
 }
 
 export const ICON_NAMES: readonly string[] = Object.keys(ICON_PATHS)

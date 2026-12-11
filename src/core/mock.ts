@@ -313,7 +313,7 @@ register('GET', '/api/overview', (): OverviewData => {
       { label: '用户总数', value: String(users.length), delta: `启用 ${active}`, tone: 'info', icon: 'users' },
       { label: '部门节点', value: String(depts.length), delta: '含 3 个研发小组', tone: 'accent', icon: 'tree' },
       { label: '字典类型', value: String(dictTypes.length), delta: `${dictItems.length} 个字典项`, tone: 'warning', icon: 'book' },
-      { label: '页面基类', value: '6', delta: '4 管理 + 1 门户 + 1 登录', tone: 'success', icon: 'layers' },
+      { label: '页面基类', value: '7', delta: '4 管理 + 门户/登录/错误', tone: 'success', icon: 'layers' },
     ],
     activity: [
       { time: '09:41', text: '林之远 提交了「平台组」季度权限复核', tone: 'info' },

@@ -289,7 +289,7 @@ await test('portalAssemblesSectionsFromCatalog', async () => {
   assert.equal(host.querySelectorAll('.pnav__link').length, 3)
   assert.equal(host.querySelectorAll('.p-section').length, 6)
   assert.ok(host.querySelector('.hero h1').textContent.includes('页面由基类渲染'))
-  assert.equal(host.querySelectorAll('.pcard').length, 6)
+  assert.equal(host.querySelectorAll('.pcard').length, 7)
   assert.ok(host.querySelector('.codewin__pre').textContent.includes('QueryTablePage'))
   assert.equal(host.querySelectorAll('.stats-band__item').length, 4)
   assert.equal(host.querySelectorAll('.rule').length, 4)
@@ -408,6 +408,61 @@ await test('shellShowsSessionUserAndLogoutReturnsToLogin', async () => {
   host2.remove()
   loginHost?.remove()
   localStorage.removeItem('chain-web.last-account')
+})
+
+// ── 错误页 ───────────────────────────────────────────
+const { NotFoundPage, ForbiddenPage, ServerErrorPage } = await import('../dist/js/pages/errors.js')
+
+let errHost = null
+function mountError(page) {
+  errHost?.remove()
+  errHost = mount(page)
+  return errHost
+}
+
+await test('errorRendersCodeKindActionsLinksAndDiag', async () => {
+  $$('.toast').forEach((t) => t.remove())
+  const host = mountError(new NotFoundPage())
+  assert.equal(host.querySelector('.err__code').textContent, '404')
+  assert.ok(host.querySelector('.err__kind').textContent.includes('资源不存在'))
+  assert.ok(host.querySelector('.err__title').textContent.includes('页面走丢了'))
+  assert.equal(host.querySelectorAll('.err__actions button').length, 2)
+  assert.equal(host.querySelectorAll('.err__links .link-card').length, 3)
+  assert.ok(host.querySelector('.err__visual svg'), 'broken chain visual')
+  const diag = host.querySelector('.err__diag')
+  assert.ok(diag.querySelector('summary').textContent.includes('诊断信息'))
+  assert.ok(diag.textContent.includes('请求路径'))
+  assert.ok(diag.textContent.includes(location.hash || '#/home'))
+  assert.ok(/req-[a-z0-9]+-[a-z0-9]+/.test(diag.textContent), 'request id generated')
+})
+
+await test('errorHomeActionNavigatesToPortal', async () => {
+  const host = mountError(new NotFoundPage())
+  const homeBtn = Array.from(host.querySelectorAll('.err__actions button')).find((b) => b.textContent.includes('返回门户'))
+  homeBtn.click()
+  await until(() => location.hash === '#/home', 'home action routes')
+})
+
+await test('errorVariantsCarryOwnKindAndDiagnostics', async () => {
+  const forbidden = mountError(new ForbiddenPage())
+  assert.equal(forbidden.querySelector('.err__code').textContent, '403')
+  assert.ok(forbidden.querySelector('.err__kind').textContent.includes('访问受限'))
+  assert.ok(forbidden.querySelector('.err__diag').textContent.includes('/api/admin/audit'))
+
+  const server = mountError(new ServerErrorPage())
+  assert.equal(server.querySelector('.err__code').textContent, '500')
+  assert.ok(server.querySelector('.err__kind').textContent.includes('服务异常'))
+  assert.ok(server.querySelector('.err__diag').textContent.includes('/api/reports/quarterly'))
+  assert.ok(server.querySelector('.err__trace').textContent.includes('验证异常：'), 'first-error message kept verbatim')
+  assert.ok(server.querySelector('.err__trace').textContent.includes('ChainExecutor.execute'))
+})
+
+await test('errorCopyRequestIdFallsBackToSelection', async () => {
+  const host = mountError(new ServerErrorPage())
+  host.querySelector('.err__copy').click()
+  await until(() => $$('.toast__msg').some((t) => t.textContent.includes('请求 ID')), 'copy feedback toast')
+  errHost?.remove()
+  errHost = null
 })
 
 // ── 主题系统 ─────────────────────────────────────────

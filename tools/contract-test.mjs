@@ -14,6 +14,7 @@ const { TreeListPage } = await import(dist('core/pages/tree-list-page.js'))
 const { AdminPage, OverviewPage } = await import(dist('core/pages/admin-page.js'))
 const { PortalPage } = await import(dist('core/pages/portal-page.js'))
 const { LoginPage } = await import(dist('core/pages/login-page.js'))
+const { ErrorPage } = await import(dist('core/pages/error-page.js'))
 const { ICON_NAMES } = await import(dist('core/dom.js'))
 
 // 每个基类暴露给 AI 层的配置方法白名单：子类原型链上只允许出现这些方法。
@@ -51,6 +52,11 @@ const BASES = [
     config: ['brand', 'loginApi', 'fields', 'options', 'successRoute'],
     calls: [['brand', []], ['loginApi', []], ['fields', []], ['options', []], ['successRoute', []]],
   },
+  {
+    cls: ErrorPage,
+    config: ['status', 'actions', 'links', 'details'],
+    calls: [['status', []], ['actions', []], ['links', []], ['details', []]],
+  },
 ]
 
 const ENUMS = {
@@ -61,6 +67,8 @@ const ENUMS = {
   align: ['left', 'center', 'right'],
   action: ['view', 'edit', 'delete'],
   method: ['GET', 'POST', 'PUT', 'DELETE'],
+  errKind: ['notfound', 'forbidden', 'server', 'network', 'maintenance'],
+  errAction: ['retry', 'back', 'home', 'route'],
 }
 
 function nearestBase(cls) {
@@ -198,6 +206,15 @@ test('configUsesOnlyControlledEnums', () => {
     }
     for (const l of cfg.links ?? []) assert.ok(l.route.startsWith('#/'), `${name}.links.${l.label}.route 必须是 hash 路由`)
     if (cfg.successRoute != null) assert.ok(cfg.successRoute.startsWith('#/'), `${name}.successRoute 必须是 hash 路由`)
+    if (cfg.status) {
+      inEnum('errKind', cfg.status.kind, `${name}.status.kind`)
+      assert.ok(typeof cfg.status.title === 'string' && cfg.status.title.length > 0, `${name}.status.title 缺失`)
+    }
+    for (const a of cfg.actions ?? []) {
+      inEnum('errAction', a.action, `${name}.actions.${a.label}`)
+      if (a.kind) assert.ok(['primary', 'ghost'].includes(a.kind), `${name}.actions.${a.label}.kind 非法`)
+      if (a.action === 'route') assert.ok(a.route?.startsWith('#/'), `${name}.actions.${a.label} route 动作缺 hash 路由`)
+    }
   }
 })
 

@@ -174,7 +174,7 @@ export abstract class PortalPage {
           'div',
           { class: 'pfooter__cols' },
           h('div', null, h('h4', null, '页面区块'), ...secs.filter((s) => s.nav).map((s) => h('button', { onClick: () => this.scrollTo(s.id) }, s.nav!))),
-          h('div', null, h('h4', null, '页面原型'), h('button', { onClick: () => { location.hash = '#/admin/overview' } }, '概览页'), h('button', { onClick: () => { location.hash = '#/admin/users' } }, '查询列表页'), h('button', { onClick: () => { location.hash = '#/admin/dict' } }, '字典页'), h('button', { onClick: () => { location.hash = '#/admin/depts' } }, '树表联动页'), h('button', { onClick: () => { location.hash = '#/login' } }, '登录页'))
+          h('div', null, h('h4', null, '页面原型'), h('button', { onClick: () => { location.hash = '#/admin/overview' } }, '概览页'), h('button', { onClick: () => { location.hash = '#/admin/users' } }, '查询列表页'), h('button', { onClick: () => { location.hash = '#/admin/dict' } }, '字典页'), h('button', { onClick: () => { location.hash = '#/admin/depts' } }, '树表联动页'), h('button', { onClick: () => { location.hash = '#/login' } }, '登录页'), h('button', { onClick: () => { location.hash = '#/404' } }, '错误页 404'), h('button', { onClick: () => { location.hash = '#/500' } }, '错误页 500'))
         ),
         h('p', { class: 'pfooter__note' }, 'Chain Web 原型 · 2026 · 与 chain-executor 四语言框架同构的前端约束实验：基类封闭渲染，子类只声明配置。')
       )
