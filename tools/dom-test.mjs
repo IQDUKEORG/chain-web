@@ -286,8 +286,8 @@ await test('portalAssemblesSectionsFromCatalog', async () => {
   const host = document.createElement('div')
   document.body.append(host)
   page.mount(host)
-  assert.equal(host.querySelectorAll('.pnav__link').length, 3)
-  assert.equal(host.querySelectorAll('.p-section').length, 6)
+  assert.equal(host.querySelectorAll('.pnav__link').length, 4)
+  assert.equal(host.querySelectorAll('.p-section').length, 7)
   assert.ok(host.querySelector('.hero h1').textContent.includes('页面由基类渲染'))
   assert.equal(host.querySelectorAll('.pcard').length, 7)
   assert.ok(host.querySelector('.codewin__pre').textContent.includes('QueryTablePage'))
@@ -295,6 +295,50 @@ await test('portalAssemblesSectionsFromCatalog', async () => {
   assert.equal(host.querySelectorAll('.rule').length, 4)
   assert.ok(host.querySelector('.pfooter'))
   page.unmount()
+})
+
+await test('portalRepoSectionLinksToGitHubWithCloneCopy', async () => {
+  $$('.toast').forEach((t) => t.remove())
+  const page = new HomePage()
+  const host = document.createElement('div')
+  document.body.append(host)
+  page.mount(host)
+
+  const expected = [
+    ['chain-web', 'https://github.com/IQDUKEORG/chain-web', 'TypeScript'],
+    ['chain-executor-java', 'https://github.com/iqduke/chain-executor-java', 'Java'],
+    ['chain-executor-python', 'https://github.com/iqduke/chain-executor-python', 'Python'],
+    ['chain-executor-go', 'https://github.com/iqduke/chain-executor-go', 'Go'],
+    ['ChainExecutor.Solution', 'https://github.com/iqduke/ChainExecutor.Solution', 'C#'],
+  ]
+  const cards = host.querySelectorAll('.repo-card')
+  assert.equal(cards.length, expected.length)
+  expected.forEach(([name, url, lang], i) => {
+    const card = cards[i]
+    assert.equal(card.querySelector('h3 a').textContent, name)
+    assert.equal(card.querySelector('h3 a').getAttribute('href'), url)
+    assert.equal(card.querySelector('.repo-card__lang').textContent, lang)
+    assert.ok(card.querySelector('.repo-card__clone code').textContent.startsWith(`git clone ${url}.git`))
+    const go = card.querySelector('.repo-card__go')
+    assert.equal(go.getAttribute('href'), url)
+    assert.equal(go.getAttribute('target'), '_blank')
+    assert.equal(go.getAttribute('rel'), 'noopener noreferrer')
+  })
+
+  const footerHeads = Array.from(host.querySelectorAll('.pfooter__cols h4')).map((x) => x.textContent)
+  assert.ok(footerHeads.includes('源码仓库'))
+  const footerLinks = host.querySelectorAll('.pfooter__cols a')
+  assert.equal(footerLinks.length, expected.length)
+  assert.equal(footerLinks[0].getAttribute('href'), expected[0][1])
+
+  // jsdom 无 clipboard：复制降级为选中 clone 命令 + 提示
+  cards[0].querySelector('.repo-card__copy').click()
+  await sleep(30)
+  assert.ok($$('.toast').some((t) => t.textContent.includes('clone 命令')))
+  assert.ok(String(window.getSelection()).includes('git clone'))
+
+  page.unmount()
+  host.remove()
 })
 
 // ── 登录页 ───────────────────────────────────────────

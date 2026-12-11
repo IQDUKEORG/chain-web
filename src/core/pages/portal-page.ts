@@ -1,4 +1,5 @@
 import { h, icon } from '../dom.js'
+import { toast } from '../ui.js'
 import { openThemePanel } from '../theme-panel.js'
 
 export interface PortalSection {
@@ -46,6 +47,24 @@ export interface CtaCfg {
   title: string
   lead: string
   action: { label: string; route: string }
+}
+
+export type RepoTone = 'info' | 'amber' | 'teal' | 'ember' | 'gold'
+
+export interface RepoLink {
+  name: string
+  lang: string
+  path: string
+  desc: string
+  url: string
+  tone: RepoTone
+}
+
+export interface RepoGridCfg {
+  kicker: string
+  title: string
+  lead?: string
+  repos: RepoLink[]
 }
 
 function highlight(code: string): string {
@@ -96,6 +115,10 @@ export abstract class PortalPage {
   abstract readonly brandSub: string
   abstract readonly cta: { label: string; route: string }
   protected abstract sections(): PortalSection[]
+
+  protected repos(): RepoLink[] {
+    return []
+  }
 
   private disposers: (() => void)[] = []
 
@@ -174,7 +197,10 @@ export abstract class PortalPage {
           'div',
           { class: 'pfooter__cols' },
           h('div', null, h('h4', null, '页面区块'), ...secs.filter((s) => s.nav).map((s) => h('button', { onClick: () => this.scrollTo(s.id) }, s.nav!))),
-          h('div', null, h('h4', null, '页面原型'), h('button', { onClick: () => { location.hash = '#/admin/overview' } }, '概览页'), h('button', { onClick: () => { location.hash = '#/admin/users' } }, '查询列表页'), h('button', { onClick: () => { location.hash = '#/admin/dict' } }, '字典页'), h('button', { onClick: () => { location.hash = '#/admin/depts' } }, '树表联动页'), h('button', { onClick: () => { location.hash = '#/login' } }, '登录页'), h('button', { onClick: () => { location.hash = '#/404' } }, '错误页 404'), h('button', { onClick: () => { location.hash = '#/500' } }, '错误页 500'))
+          h('div', null, h('h4', null, '页面原型'), h('button', { onClick: () => { location.hash = '#/admin/overview' } }, '概览页'), h('button', { onClick: () => { location.hash = '#/admin/users' } }, '查询列表页'), h('button', { onClick: () => { location.hash = '#/admin/dict' } }, '字典页'), h('button', { onClick: () => { location.hash = '#/admin/depts' } }, '树表联动页'), h('button', { onClick: () => { location.hash = '#/login' } }, '登录页'), h('button', { onClick: () => { location.hash = '#/404' } }, '错误页 404'), h('button', { onClick: () => { location.hash = '#/500' } }, '错误页 500')),
+          this.repos().length
+            ? h('div', null, h('h4', null, '源码仓库'), ...this.repos().map((r) => h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.name)))
+            : null
         ),
         h('p', { class: 'pfooter__note' }, 'Chain Web 原型 · 2026 · 与 chain-executor 四语言框架同构的前端约束实验：基类封闭渲染，子类只声明配置。')
       )
@@ -295,6 +321,75 @@ export abstract class PortalPage {
             h('div', null, h('h3', null, r.title), h('p', null, r.body))
           )
         )
+      )
+    )
+  }
+
+  protected repoGrid(cfg: RepoGridCfg): HTMLElement {
+    return h(
+      'div',
+      { class: 'section-light' },
+      h(
+        'div',
+        { class: 'section-head reveal' },
+        h('span', { class: 'kicker' }, cfg.kicker),
+        h('h2', null, cfg.title),
+        cfg.lead ? h('p', null, cfg.lead) : null
+      ),
+      h(
+        'div',
+        { class: 'repo-grid' },
+        ...cfg.repos.map((r, i) => {
+          const clone = `git clone ${r.url}.git`
+          const cloneCode = h('code', null, clone)
+          return h(
+            'article',
+            { class: `repo-card repo-card--${r.tone} reveal`, style: { transitionDelay: `${i * 70}ms` } },
+            h(
+              'div',
+              { class: 'repo-card__head' },
+              h('span', { class: 'repo-card__icon' }, icon('github', 20)),
+              h(
+                'div',
+                { class: 'repo-card__id' },
+                h('h3', null, h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.name)),
+                h('code', { class: 'repo-card__path' }, r.path)
+              ),
+              h('span', { class: 'repo-card__lang' }, r.lang)
+            ),
+            h('p', { class: 'repo-card__desc' }, r.desc),
+            h(
+              'div',
+              { class: 'repo-card__clone' },
+              cloneCode,
+              h(
+                'button',
+                {
+                  class: 'repo-card__copy',
+                  'aria-label': `复制 ${r.name} 的 clone 命令`,
+                  title: '复制 clone 命令',
+                  onClick: () => {
+                    if (navigator.clipboard?.writeText) {
+                      navigator.clipboard.writeText(clone).then(
+                        () => toast(`${r.name} 的 clone 命令已复制`, 'success'),
+                        () => toast('复制失败，请手动选择复制', 'danger')
+                      )
+                    } else {
+                      const range = document.createRange()
+                      range.selectNodeContents(cloneCode)
+                      const sel = window.getSelection()
+                      sel?.removeAllRanges()
+                      sel?.addRange(range)
+                      toast('已选中 clone 命令，请手动复制', 'info')
+                    }
+                  },
+                },
+                icon('copy', 14)
+              )
+            ),
+            h('a', { class: 'repo-card__go', href: r.url, target: '_blank', rel: 'noopener noreferrer' }, '查看源码', icon('external', 13))
+          )
+        })
       )
     )
   }

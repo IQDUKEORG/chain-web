@@ -44,8 +44,8 @@ const BASES = [
   },
   {
     cls: PortalPage,
-    config: ['sections'],
-    calls: [], // sections() 返回 DOM（区块助手产物），序列化断言只覆盖管理页配置
+    config: ['sections', 'repos'],
+    calls: [['repos', []]], // sections() 返回 DOM（区块助手产物），序列化断言只覆盖配置方法
   },
   {
     cls: LoginPage,
@@ -69,6 +69,7 @@ const ENUMS = {
   method: ['GET', 'POST', 'PUT', 'DELETE'],
   errKind: ['notfound', 'forbidden', 'server', 'network', 'maintenance'],
   errAction: ['retry', 'back', 'home', 'route'],
+  repoTone: ['info', 'amber', 'teal', 'ember', 'gold'],
 }
 
 function nearestBase(cls) {
@@ -205,6 +206,13 @@ test('configUsesOnlyControlledEnums', () => {
       if (api.method) inEnum('method', api.method, `${name}.${key}`)
     }
     for (const l of cfg.links ?? []) assert.ok(l.route.startsWith('#/'), `${name}.links.${l.label}.route 必须是 hash 路由`)
+    for (const r of cfg.repos ?? []) {
+      assert.ok(r.url.startsWith('https://github.com/'), `${name}.repos.${r.name}.url 必须是 GitHub 地址`)
+      inEnum('repoTone', r.tone, `${name}.repos.${r.name}.tone`)
+      for (const k of ['name', 'lang', 'path', 'desc']) {
+        assert.ok(typeof r[k] === 'string' && r[k].length > 0, `${name}.repos.${r.name}.${k} 缺失`)
+      }
+    }
     if (cfg.successRoute != null) assert.ok(cfg.successRoute.startsWith('#/'), `${name}.successRoute 必须是 hash 路由`)
     if (cfg.status) {
       inEnum('errKind', cfg.status.kind, `${name}.status.kind`)

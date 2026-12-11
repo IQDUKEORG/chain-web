@@ -1,5 +1,5 @@
 // AI 生成层示例：只用基类提供的区块目录拼装，不直接写 DOM / 样式。
-import { PortalPage, PortalSection } from '../core/pages/portal-page.js'
+import { PortalPage, PortalSection, RepoLink } from '../core/pages/portal-page.js'
 
 const CODE_SAMPLE = `// AI 只需要写这样一个类，页面由基类渲染
 export class UsersPage extends QueryTablePage {
@@ -36,6 +36,16 @@ export class HomePage extends PortalPage {
   readonly brandSub = '基类渲染 · 配置驱动的前端约束框架'
   readonly cta = { label: '进入管理后台', route: '#/admin/users' }
 
+  protected repos(): RepoLink[] {
+    return [
+      { name: 'chain-web', lang: 'TypeScript', path: 'IQDUKEORG/chain-web', desc: '本前端约束框架原型：基类封闭渲染，AI 子类只声明配置，契约由测试钉住。', url: 'https://github.com/IQDUKEORG/chain-web', tone: 'amber' },
+      { name: 'chain-executor-java', lang: 'Java', path: 'iqduke/chain-executor-java', desc: '链式执行器 Java 版：核心链路仅 JDK 依赖，校验经可选桥接注入。', url: 'https://github.com/iqduke/chain-executor-java', tone: 'ember' },
+      { name: 'chain-executor-python', lang: 'Python', path: 'iqduke/chain-executor-python', desc: '链式执行器 Python 版：仅标准库，结果对象 frozen 快照不可回写。', url: 'https://github.com/iqduke/chain-executor-python', tone: 'teal' },
+      { name: 'chain-executor-go', lang: 'Go', path: 'iqduke/chain-executor-go', desc: '链式执行器 Go 版：仅标准库，钩子异常与 panic 均隔离不污染结果。', url: 'https://github.com/iqduke/chain-executor-go', tone: 'info' },
+      { name: 'ChainExecutor.Solution', lang: 'C#', path: 'iqduke/ChainExecutor.Solution', desc: '语义基准 .NET 版：四语言移植的对齐原点，红线语义的出处。', url: 'https://github.com/iqduke/ChainExecutor.Solution', tone: 'gold' },
+    ]
+  }
+
   protected sections(): PortalSection[] {
     return [
       {
@@ -49,6 +59,7 @@ export class HomePage extends PortalPage {
             { label: '进入管理后台', target: '#/admin/users', kind: 'primary' },
             { label: '登录页原型', target: '#/login', kind: 'ghost' },
             { label: '查看七类页面', target: 'types', kind: 'ghost' },
+            { label: '源码仓库', target: 'source', kind: 'ghost' },
           ],
           chips: ['TypeScript 严格类型', 'SCSS 封闭在组件库', '配置可序列化为 JSON'],
         }),
@@ -111,6 +122,16 @@ export class HomePage extends PortalPage {
             { title: '接口显式绑定', body: '查询字段 → API 参数 → 分页字段的映射必须显式声明，这是最容易出错的地方，值得用测试钉住。' },
             { title: '渲染方法封闭', body: '基类的 mount 与组装逻辑不允许子类覆写：契约测试逐一检查子类原型链只含配置方法、import 只来自基类与 schema，违规在 CI 直接红。' },
           ],
+        }),
+      },
+      {
+        id: 'source',
+        nav: '源码仓库',
+        el: this.repoGrid({
+          kicker: 'OPEN SOURCE',
+          title: '五份源码，同一套语义',
+          lead: 'chain-executor 四语言仓库与本项目全部开放：失败短路、钩子契约、结果不可变等红线语义由各自的测试钉住，克隆即可本地验证。',
+          repos: this.repos(),
         }),
       },
       {

@@ -2,6 +2,7 @@
 
 与 `chain-executor` 四语言框架同构的前端约束实验：**基类封闭渲染，AI 生成的子类只声明配置**。
 本目录是 web 部分的可运行原型，用于讨论页面分类与生成契约，尚未接入真实后端。
+线上预览：https://chain-web.iqduke.workers.dev （Cloudflare Workers Static Assets 静态托管）。
 
 ## 页面分类 → 基类
 
@@ -11,7 +12,7 @@
 | 2. layout + 查询项 + 列表 + 分页 | `QueryTablePage` | 列表接口、查询字段、列、表单字段、rowKey |
 | 3. layout + 字典 | `DictPage` | 类型/字典项接口、字典项列与表单 |
 | 4. layout + treelist | `TreeListPage` | 树接口、列表接口、过滤参数名、列 |
-| 5. 前端展示主页面 | `PortalPage` | 品牌、导航、用区块目录（hero/卡片/代码/数字/规则/CTA）拼装 |
+| 5. 前端展示主页面 | `PortalPage` | 品牌、导航、源码仓库链接、用区块目录（hero/卡片/代码/数字/规则/源码仓库/CTA）拼装 |
 | 6. 登录页 | `LoginPage` | 品牌展示区文案、登录接口、表单字段、文案选项、成功跳转路由 |
 | 7. 错误页 | `ErrorPage` | code、状态（kind/标题/说明）、动作按钮、去处卡片、诊断信息 |
 
@@ -66,9 +67,19 @@ tools/           serve.mjs 静态服务；build-themes.mjs 主题 CSS 生成；s
 ```bash
 npm install
 npm run build     # tsc → build-themes（生成 themes.css）→ sass → dist/
-npm test          # 数据层 17 例 + jsdom 渲染器 30 例 + 生成契约 9 例
+npm test          # 数据层 17 例 + jsdom 渲染器 31 例 + 生成契约 9 例
 npm run serve     # http://localhost:5173/
 ```
+
+发布到 Cloudflare（纯静态，无需服务端；需先 `wrangler login`）：
+
+```bash
+npm run build
+rm -rf .publish && mkdir .publish && cp index.html .publish/ && cp -r dist .publish/dist
+wrangler deploy --assets .publish --name chain-web --compatibility-date 2026-12-11
+```
+
+`index.html` 在仓库根、资源引用 `dist/` 路径，故发布目录须同时含两者；`.publish/` 为临时产物不入库。
 
 测试钉住的语义（对应 agents.md 的 executable spec 文化）：
 
@@ -81,6 +92,8 @@ npm run serve     # http://localhost:5173/
 - 响应对象是快照，外部篡改不回写数据源（对齐框架「结果不可变」红线）
 - 生成契约：子类不得覆写封闭渲染方法、管理页配置可序列化、受控枚举与图标目录、AI 层 import 白名单
   （含反向用例：故意覆写 mount / 越界 import 必须被守卫拒绝）
+- 门户源码仓库区：五仓库（chain-web + chain-executor 四语言）GitHub 外链新窗口打开（noopener）、
+  clone 命令可复制（无剪贴板时降级为选中 + 提示）、页脚源码列与区块同源配置
 - 主题：默认 forge、选择持久化且刷新恢复；token 缺漏拒绝注册；内置主题不可删除；
   删除使用中的自定义主题回退默认；面板即点即换、编辑即时预览、取消还原、保存落盘、删除可撤销；
   JSON 导出 token 全量、导入 key 冲突/坏 JSON 显式报错

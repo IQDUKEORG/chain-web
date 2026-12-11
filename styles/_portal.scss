@@ -369,6 +369,153 @@
   &--gold { --card-accent: var(--card-gold); }
 }
 
+// ── 源码仓库 ─────────────────────────────────────────
+.repo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.repo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.22s, border-color 0.22s;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--amber));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-2);
+    border-color: color-mix(in srgb, var(--card-accent, var(--amber)) 45%, var(--line));
+
+    &::before { transform: scaleX(1); }
+    .repo-card__icon { transform: scale(1.06) rotate(-4deg); }
+  }
+
+  &__head { display: flex; align-items: flex-start; gap: 12px; }
+
+  &__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    color: var(--on-accent);
+    background: var(--card-accent, var(--amber));
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--card-accent, var(--amber)) 40%, transparent);
+    transition: transform 0.22s;
+  }
+
+  &__id {
+    flex: 1;
+    min-width: 0;
+
+    h3 { font-size: 14.5px; line-height: 1.4; }
+
+    h3 a {
+      color: var(--ink);
+      border-bottom: 1px dashed transparent;
+      transition: color 0.15s, border-color 0.15s;
+
+      &:hover { color: var(--card-accent, var(--amber)); border-bottom-color: var(--card-accent, var(--amber)); }
+    }
+  }
+
+  &__path {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--placeholder);
+    word-break: break-all;
+  }
+
+  &__lang {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--card-accent, var(--amber));
+    background: color-mix(in srgb, var(--card-accent, var(--amber)) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--card-accent, var(--amber)) 32%, transparent);
+  }
+
+  &__desc { flex: 1; font-size: 12.5px; line-height: 1.75; color: var(--ink-soft); }
+
+  &__clone {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 7px 10px;
+    border-radius: 8px;
+    background: var(--petrol-950);
+    border: 1px solid var(--codewin-line);
+
+    code {
+      flex: 1;
+      min-width: 0;
+      font-size: 10.5px;
+      color: var(--teal);
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+  }
+
+  &__copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    color: var(--code-ink);
+    transition: color 0.15s, background 0.15s;
+
+    &:hover { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
+  }
+
+  &__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--card-accent, var(--amber));
+    transition: gap 0.18s;
+
+    &:hover { gap: 9px; }
+  }
+
+  &--info { --card-accent: var(--card-info); }
+  &--amber { --card-accent: var(--card-amber); }
+  &--teal { --card-accent: var(--card-teal); }
+  &--ember { --card-accent: var(--card-ember); }
+  &--gold { --card-accent: var(--card-gold); }
+}
+
 // ── 代码展示 ─────────────────────────────────────────
 .code-showcase {
   display: grid;
@@ -583,7 +730,7 @@
       margin-bottom: 12px;
     }
 
-    button {
+    button, a {
       display: block;
       padding: 5px 0;
       font-size: 13px;
