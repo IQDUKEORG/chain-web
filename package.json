@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json && node tools/build-themes.mjs && sass styles/main.scss dist/css/main.css --no-source-map",
     "watch": "tsc -p tsconfig.json --watch",
     "test": "node tools/smoke.mjs && node tools/dom-test.mjs && node tools/contract-test.mjs",
-    "serve": "node tools/serve.mjs"
+    "serve": "node tools/serve.mjs",
+    "deploy": "node tools/deploy.mjs"
   },
   "devDependencies": {
     "jsdom": "^31.2.0",

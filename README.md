@@ -71,12 +71,11 @@ npm test          # 数据层 17 例 + jsdom 渲染器 31 例 + 生成契约 9 �
 npm run serve     # http://localhost:5173/
 ```
 
-发布到 Cloudflare（纯静态，无需服务端；需先 `wrangler login`）：
+发布到 Cloudflare（纯静态，无需服务端；需先安装 wrangler 并 `wrangler login`）：
 
 ```bash
-npm run build
-rm -rf .publish && mkdir .publish && cp index.html .publish/ && cp -r dist .publish/dist
-wrangler deploy --assets .publish --name chain-web --compatibility-date 2026-12-11
+npm run deploy              # 登录预检 → build → 暂存 .publish → wrangler deploy
+npm run deploy -- --dry-run # 只排练不上传
 ```
 
 `index.html` 在仓库根、资源引用 `dist/` 路径，故发布目录须同时含两者；`.publish/` 为临时产物不入库。
