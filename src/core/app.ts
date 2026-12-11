@@ -9,6 +9,7 @@ import { UsersPage } from '../pages/users.js'
 import { DictDemo } from '../pages/dict.js'
 import { DeptMembersPage } from '../pages/depts.js'
 import { HomePage } from '../pages/home.js'
+import { LoginDemo } from '../pages/login.js'
 
 let shell: Shell | null = null
 let portal: PortalPage | null = null
@@ -39,10 +40,21 @@ function mountPortal(): void {
   document.getElementById('splash')?.remove()
 }
 
+function mountLogin(): void {
+  const app = document.getElementById('app')!
+  portal?.unmount()
+  portal = null
+  shell = null
+  document.title = '登录 · Chain Web'
+  new LoginDemo().mount(app)
+  document.getElementById('splash')?.remove()
+}
+
 initThemes()
 
 const router = new HashRouter('#/home')
 router
+  .register('#/login', () => mountLogin())
   .register('#/admin/overview', () => mountAdmin(() => new OverviewDemo()))
   .register('#/admin/users', () => mountAdmin(() => new UsersPage()))
   .register('#/admin/dict', () => mountAdmin(() => new DictDemo()))

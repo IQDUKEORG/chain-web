@@ -1,8 +1,9 @@
 import { clear, h, icon } from './dom.js'
 import { ApiBinding, MenuNode } from './schema.js'
 import { request } from './mock.js'
-import { toast } from './ui.js'
+import { confirmDialog, toast } from './ui.js'
 import { openThemePanel } from './theme-panel.js'
+import { clearSession, currentSession } from './session.js'
 
 export interface Shell {
   root: HTMLElement
@@ -26,6 +27,29 @@ export function buildShell(menuApi: ApiBinding = { url: '/api/menus' }): Shell {
   const menu = h('nav', { class: 'sidebar__menu', 'aria-label': '主菜单' })
   const crumb = h('div', { class: 'crumbs' })
   const content = h('div', { class: 'content', id: 'content' })
+  const session = currentSession()
+  const userArea = session
+    ? [
+        h('span', { class: 'avatar' }, session.name.slice(0, 1)),
+        h('span', { class: 'topbar__user' }, session.name),
+        h(
+          'button',
+          {
+            class: 'icon-btn',
+            'aria-label': '退出登录',
+            title: '退出登录',
+            onClick: async () => {
+              const ok = await confirmDialog({ title: '退出登录', message: `确定退出「${session.name}」？`, confirmLabel: '退出', tone: 'warning' })
+              if (!ok) return
+              clearSession()
+              toast('已退出登录', 'info')
+              location.hash = '#/login'
+            },
+          },
+          icon('logout', 17)
+        ),
+      ]
+    : [h('button', { class: 'btn btn--ghost btn--sm', onClick: () => { location.hash = '#/login' } }, '登录')]
   const root = h(
     'div',
     { class: 'shell' },
@@ -61,8 +85,7 @@ export function buildShell(menuApi: ApiBinding = { url: '/api/menus' }): Shell {
           { class: 'topbar__right' },
           h('button', { class: 'icon-btn', 'aria-label': '主题设置', title: '主题设置', onClick: () => openThemePanel() }, icon('palette', 17)),
           h('button', { class: 'icon-btn', 'aria-label': '通知', onClick: () => toast('没有新通知', 'info') }, icon('bell', 17)),
-          h('span', { class: 'avatar' }, '链'),
-          h('span', { class: 'topbar__user' }, '管理员')
+          ...userArea
         )
       ),
       content

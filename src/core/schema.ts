@@ -28,7 +28,7 @@ export interface Column {
   sortable?: boolean
 }
 
-export type FormWidget = 'input' | 'number' | 'select' | 'textarea' | 'date'
+export type FormWidget = 'input' | 'number' | 'select' | 'textarea' | 'date' | 'password'
 
 export interface FormField {
   name: string

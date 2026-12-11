@@ -162,7 +162,7 @@ export function buildForm(fields: FormField[], initial: Row = {}, readonly = fal
     } else if (f.widget === 'textarea') {
       control = h('textarea', { class: 'input', rows: 3, placeholder: f.placeholder ?? '', disabled: readonly }, String(init ?? '')) as HTMLTextAreaElement
     } else {
-      const type = f.widget === 'number' ? 'number' : f.widget === 'date' ? 'date' : 'text'
+      const type = f.widget === 'number' ? 'number' : f.widget === 'date' ? 'date' : f.widget === 'password' ? 'password' : 'text'
       control = h('input', {
         class: 'input',
         type,
@@ -173,6 +173,26 @@ export function buildForm(fields: FormField[], initial: Row = {}, readonly = fal
     }
     control.id = `ff-${f.name}`
     controls.set(f.name, control)
+    let fieldControl: HTMLElement = control
+    if (f.widget === 'password' && !readonly) {
+      const input = control as HTMLInputElement
+      const toggle = h(
+        'button',
+        {
+          class: 'input-affix__btn',
+          type: 'button',
+          'aria-label': '显示密码',
+          onClick: () => {
+            const show = input.type === 'password'
+            input.type = show ? 'text' : 'password'
+            toggle.setAttribute('aria-label', show ? '隐藏密码' : '显示密码')
+            toggle.replaceChildren(icon(show ? 'eye-off' : 'eye', 15))
+          },
+        },
+        icon('eye', 15)
+      )
+      fieldControl = h('span', { class: 'input-affix' }, control, toggle)
+    }
     const err = h('span', { class: 'form-field__err' })
     errors.set(f.name, err)
     control.addEventListener('input', () => {
@@ -184,7 +204,7 @@ export function buildForm(fields: FormField[], initial: Row = {}, readonly = fal
         'div',
         { class: `form-field${f.span === 2 ? ' form-field--wide' : ''}` },
         h('label', { for: `ff-${f.name}` }, f.label, f.required ? h('i', { class: 'req' }, '*') : null),
-        control,
+        fieldControl,
         err
       )
     )

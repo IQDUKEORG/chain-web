@@ -118,6 +118,26 @@ await test('menusApiReturnsSeededNavigation', async () => {
   }
 })
 
+await test('loginAcceptsSeededCredentials', async () => {
+  const admin = await request({ url: '/api/login', method: 'POST' }, { body: { account: 'admin', password: 'admin123' } })
+  assert.equal(admin.name, '管理员')
+  assert.equal(admin.role, '系统管理员')
+  assert.ok(admin.token)
+  const staff = await request({ url: '/api/login', method: 'POST' }, { body: { account: 'staff1001', password: '123456' } })
+  assert.equal(staff.account, 'staff1001')
+  assert.ok(staff.name)
+  assert.ok(staff.token)
+})
+
+await test('loginRejectsWrongPasswordAndUnknownAccount', async () => {
+  await assert.rejects(() => request({ url: '/api/login', method: 'POST' }, { body: { account: 'admin', password: 'wrong' } }), /账号或密码错误/)
+  await assert.rejects(() => request({ url: '/api/login', method: 'POST' }, { body: { account: 'nobody', password: '123456' } }), /账号或密码错误/)
+})
+
+await test('loginRejectsDisabledAccount', async () => {
+  await assert.rejects(() => request({ url: '/api/login', method: 'POST' }, { body: { account: 'staff1007', password: '123456' } }), /账号已停用/)
+})
+
 await test('unknownApiFailsLoudly', async () => {
   await assert.rejects(() => request({ url: '/api/nope' }), /接口不存在/)
 })

@@ -12,9 +12,13 @@
 | 3. layout + 字典 | `DictPage` | 类型/字典项接口、字典项列与表单 |
 | 4. layout + treelist | `TreeListPage` | 树接口、列表接口、过滤参数名、列 |
 | 5. 前端展示主页面 | `PortalPage` | 品牌、导航、用区块目录（hero/卡片/代码/数字/规则/CTA）拼装 |
+| 6. 登录页 | `LoginPage` | 品牌展示区文案、登录接口、表单字段、文案选项、成功跳转路由 |
 
 layout（左菜单 + 顶栏）由 `src/core/shell.ts` 提供，菜单从 `/api/menus` 接口加载（本地为 mock 种子）；
 hash 路由独立在 `src/core/router.ts`（精确匹配 + otherwise 回退），`src/core/app.ts` 只做装配。
+登录走 `#/login`：`POST /api/login` mock 校验种子账号（admin / admin123，或任意 staff 账号 + 123456，
+停用账号拒绝），成功后会话写入 `src/core/session.ts`（localStorage），顶栏显示当前用户并提供退出；
+匿名时顶栏显示「登录」入口。
 
 ## 生成契约
 
@@ -46,10 +50,10 @@ hash 路由独立在 `src/core/router.ts`（精确匹配 + otherwise 回退）�
 ## 目录
 
 ```
-src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳（shell.ts）、路由（router.ts）、
-                 主题（themes.ts 调色板 / theme.ts 注册表 / theme-panel.ts 面板）、装配（app.ts）
-src/pages/       AI 生成层示例：overview / users / dict / depts / home
-styles/          SCSS：tokens（仅字体/圆角）/ base / components / admin / portal，颜色全部走主题 token
+src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类（含 login-page.ts）、外壳（shell.ts）、路由（router.ts）、
+                 会话（session.ts）、主题（themes.ts 调色板 / theme.ts 注册表 / theme-panel.ts 面板）、装配（app.ts）
+src/pages/       AI 生成层示例：overview / users / dict / depts / home / login
+styles/          SCSS：tokens（仅字体/圆角）/ base / components / admin / portal / login，颜色全部走主题 token
 tools/           serve.mjs 静态服务；build-themes.mjs 主题 CSS 生成；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试；contract-test.mjs 生成契约测试
 ```
 
@@ -58,7 +62,7 @@ tools/           serve.mjs 静态服务；build-themes.mjs 主题 CSS 生成；s
 ```bash
 npm install
 npm run build     # tsc → build-themes（生成 themes.css）→ sass → dist/
-npm test          # 数据层 14 例 + jsdom 渲染器 20 例 + 生成契约 9 例
+npm test          # 数据层 17 例 + jsdom 渲染器 26 例 + 生成契约 9 例
 npm run serve     # http://localhost:5173/
 ```
 
@@ -78,10 +82,15 @@ npm run serve     # http://localhost:5173/
   JSON 导出 token 全量、导入 key 冲突/坏 JSON 显式报错
 - 主题契约：内置主题 1–2 个、key 唯一、可序列化、token 集合与契约一致；
   `styles/` 零颜色字面量；`themes.css` 覆盖 `:root` 兜底与每个内置主题
+- 登录：种子凭据校验（错误密码/未知账号/停用账号分别拒绝）、必填校验先于请求、
+  失败横幅如实显示接口错误且输入即清除、成功后会话落盘 + 记住账号回填 + 跳转 successRoute、
+  密码可见性切换、顶栏会话用户展示与退出确认回登录页、匿名顶栏提供登录入口
 
 ## 注意事项 / 限制
 
 - **mock 数据**：接口为内置种子数据 + 模拟延迟，刷新页面即复位；未接真实后端、无鉴权。
+- **登录是演示级 mock**：凭据为明文种子（admin/admin123、staff 账号统一 123456），token 不做任何校验，
+  无路由守卫（未登录也可直接访问管理页 hash），无过期/刷新/加密；记住账号与会话仅存本机 localStorage。
 - **渲染方法封闭在测试期强制，而非编译期**：TypeScript 没有 `final`，`tools/contract-test.mjs`
   通过原型链检查 + 源码扫描拦截覆写与越界 import，随 `npm test` / CI 运行；编译期仍无法阻止子类声明 `mount`。
 - 仅同步渲染，无异步页面基类；无 SSR；路由为 hash 原型级实现。

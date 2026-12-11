@@ -44,10 +44,11 @@ export class HomePage extends PortalPage {
           eyebrow: 'SCHEMA-DRIVEN PAGE FRAMEWORK · 原型 v0.1',
           title: '让 AI 只写配置，',
           accent: '页面由基类渲染',
-          lead: '与 chain-executor 四语言框架同构的前端实验：五种页面基类封闭渲染逻辑，AI 生成的子类只声明查询项、列、表单与接口绑定。没有一行手写 HTML，没有一处自由发挥的样式。',
+          lead: '与 chain-executor 四语言框架同构的前端实验：六类页面基类封闭渲染逻辑，AI 生成的子类只声明查询项、列、表单与接口绑定。没有一行手写 HTML，没有一处自由发挥的样式。',
           actions: [
             { label: '进入管理后台', target: '#/admin/users', kind: 'primary' },
-            { label: '查看五种页面类型', target: 'types', kind: 'ghost' },
+            { label: '登录页原型', target: '#/login', kind: 'ghost' },
+            { label: '查看六类页面', target: 'types', kind: 'ghost' },
           ],
           chips: ['TypeScript 严格类型', 'SCSS 封闭在组件库', '配置可序列化为 JSON'],
         }),
@@ -57,13 +58,14 @@ export class HomePage extends PortalPage {
         nav: '页面类型',
         el: this.cardGrid({
           kicker: 'PAGE ARCHETYPES',
-          title: '五种页面，五个基类',
+          title: '六类页面，六个基类',
           lead: '页面类型即约束边界：选中一个基类，AI 的活动范围就被限定在该类暴露的配置方法内。',
           cards: [
             { icon: 'dashboard', title: '概览页', body: 'layout + 统计卡 + 快捷入口 + 动态流。子类只声明概览接口与入口链接。', meta: 'OverviewPage', tone: 'info' },
             { icon: 'filter', title: '查询列表页', body: 'layout + 查询项 + 列表 + 分页。查询参数映射、排序、批量选择、CRUD 与撤销删除全部由基类封闭。', meta: 'QueryTablePage', tone: 'amber' },
             { icon: 'book', title: '字典页', body: 'layout + 字典。左侧类型列表、右侧字典项主从维护，增删改即时联动计数。', meta: 'DictPage', tone: 'teal' },
             { icon: 'tree', title: '树表联动页', body: 'layout + treelist。左树右表：点选部门节点过滤成员列表，含子部门递归匹配。', meta: 'TreeListPage', tone: 'ember' },
+            { icon: 'lock', title: '登录页', body: '独立全屏页：品牌展示区 + 登录表单。必填校验、错误横幅、加载态、记住账号与成功跳转由基类封闭。', meta: 'LoginPage', tone: 'info' },
             { icon: 'home', title: '门户展示页', body: '固定导航 + 从上到下、从左到右的区块目录：hero、卡片网格、代码展示、数字带、规则清单。', meta: 'PortalPage', tone: 'gold' },
           ],
         }),
@@ -89,10 +91,10 @@ export class HomePage extends PortalPage {
         id: 'stats',
         el: this.statsBand({
           items: [
-            { value: '5', label: '页面基类' },
+            { value: '6', label: '页面基类' },
             { value: '0', label: 'AI 手写 HTML 行数' },
             { value: '100%', label: '配置可序列化' },
-            { value: '4 + 1', label: '管理原型 + 门户' },
+            { value: '4 + 2', label: '管理原型 + 门户/登录' },
           ],
         }),
       },

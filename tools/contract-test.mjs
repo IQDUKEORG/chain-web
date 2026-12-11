@@ -13,6 +13,7 @@ const { DictPage } = await import(dist('core/pages/dict-page.js'))
 const { TreeListPage } = await import(dist('core/pages/tree-list-page.js'))
 const { AdminPage, OverviewPage } = await import(dist('core/pages/admin-page.js'))
 const { PortalPage } = await import(dist('core/pages/portal-page.js'))
+const { LoginPage } = await import(dist('core/pages/login-page.js'))
 const { ICON_NAMES } = await import(dist('core/dom.js'))
 
 // 每个基类暴露给 AI 层的配置方法白名单：子类原型链上只允许出现这些方法。
@@ -45,11 +46,16 @@ const BASES = [
     config: ['sections'],
     calls: [], // sections() 返回 DOM（区块助手产物），序列化断言只覆盖管理页配置
   },
+  {
+    cls: LoginPage,
+    config: ['brand', 'loginApi', 'fields', 'options', 'successRoute'],
+    calls: [['brand', []], ['loginApi', []], ['fields', []], ['options', []], ['successRoute', []]],
+  },
 ]
 
 const ENUMS = {
   queryWidget: ['input', 'select', 'daterange', 'number'],
-  formWidget: ['input', 'number', 'select', 'textarea', 'date'],
+  formWidget: ['input', 'number', 'select', 'textarea', 'date', 'password'],
   render: ['text', 'tag', 'datetime', 'date', 'money'],
   tone: ['success', 'danger', 'warning', 'info', 'neutral', 'accent'],
   align: ['left', 'center', 'right'],
@@ -175,7 +181,7 @@ test('configUsesOnlyControlledEnums', () => {
       if (c.align) inEnum('align', c.align, `${name}.columns.${c.field}`)
       for (const [k, v] of Object.entries(c.map ?? {})) inEnum('tone', v.tone, `${name}.columns.${c.field}.map.${k}`)
     }
-    for (const f of cfg.formFields ?? cfg.itemFormFields ?? []) {
+    for (const f of cfg.formFields ?? cfg.itemFormFields ?? cfg.fields ?? []) {
       inEnum('formWidget', f.widget, `${name}.formFields.${f.name}`)
       if (f.span != null) assert.ok(f.span === 1 || f.span === 2, `${name}.${f.name}.span 非法`)
       if (f.widget === 'select') assert.ok(f.options?.length, `${name}.${f.name} select 缺 options`)
@@ -184,13 +190,14 @@ test('configUsesOnlyControlledEnums', () => {
       inEnum('action', a.action, `${name}.rowActions`)
       if (a.tone) inEnum('tone', a.tone, `${name}.rowActions`)
     }
-    for (const key of ['listApi', 'typesApi', 'itemsApi', 'treeApi', 'overviewApi']) {
+    for (const key of ['listApi', 'typesApi', 'itemsApi', 'treeApi', 'overviewApi', 'loginApi']) {
       const api = cfg[key]
       if (!api) continue
       assert.ok(api.url.startsWith('/'), `${name}.${key}.url 必须是站内路径`)
       if (api.method) inEnum('method', api.method, `${name}.${key}`)
     }
     for (const l of cfg.links ?? []) assert.ok(l.route.startsWith('#/'), `${name}.links.${l.label}.route 必须是 hash 路由`)
+    if (cfg.successRoute != null) assert.ok(cfg.successRoute.startsWith('#/'), `${name}.successRoute 必须是 hash 路由`)
   }
 })
 

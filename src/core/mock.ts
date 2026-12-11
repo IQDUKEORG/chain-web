@@ -212,6 +212,19 @@ const menus: MenuNode[] = [
 
 register('GET', '/api/menus', () => menus)
 
+// 演示凭据：admin 独立种子，staff 账号复用用户列表（统一密码 123456），停用账号拒绝登录
+register('POST', '/api/login', ({ body }) => {
+  const account = String(body?.account ?? '').trim()
+  const password = String(body?.password ?? '')
+  if (account === 'admin' && password === 'admin123') {
+    return { token: 'mock-token-admin', account, name: '管理员', role: '系统管理员' }
+  }
+  const u = users.find((x) => x.account === account)
+  if (!u || password !== '123456') throw new Error('账号或密码错误')
+  if (u.status === 0) throw new Error('账号已停用，请联系管理员')
+  return { token: `mock-token-${account}`, account, name: u.name, role: u.role }
+})
+
 interface DictType {
   code: string
   name: string
@@ -300,7 +313,7 @@ register('GET', '/api/overview', (): OverviewData => {
       { label: '用户总数', value: String(users.length), delta: `启用 ${active}`, tone: 'info', icon: 'users' },
       { label: '部门节点', value: String(depts.length), delta: '含 3 个研发小组', tone: 'accent', icon: 'tree' },
       { label: '字典类型', value: String(dictTypes.length), delta: `${dictItems.length} 个字典项`, tone: 'warning', icon: 'book' },
-      { label: '页面基类', value: '5', delta: '4 管理原型 + 1 门户', tone: 'success', icon: 'layers' },
+      { label: '页面基类', value: '6', delta: '4 管理 + 1 门户 + 1 登录', tone: 'success', icon: 'layers' },
     ],
     activity: [
       { time: '09:41', text: '林之远 提交了「平台组」季度权限复核', tone: 'info' },

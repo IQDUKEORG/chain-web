@@ -289,12 +289,125 @@ await test('portalAssemblesSectionsFromCatalog', async () => {
   assert.equal(host.querySelectorAll('.pnav__link').length, 3)
   assert.equal(host.querySelectorAll('.p-section').length, 6)
   assert.ok(host.querySelector('.hero h1').textContent.includes('页面由基类渲染'))
-  assert.equal(host.querySelectorAll('.pcard').length, 5)
+  assert.equal(host.querySelectorAll('.pcard').length, 6)
   assert.ok(host.querySelector('.codewin__pre').textContent.includes('QueryTablePage'))
   assert.equal(host.querySelectorAll('.stats-band__item').length, 4)
   assert.equal(host.querySelectorAll('.rule').length, 4)
   assert.ok(host.querySelector('.pfooter'))
   page.unmount()
+})
+
+// ── 登录页 ───────────────────────────────────────────
+const { LoginDemo } = await import('../dist/js/pages/login.js')
+const sessionMod = await import('../dist/js/core/session.js')
+
+let loginHost = null
+function mountLogin() {
+  loginHost?.remove()
+  loginHost = mount(new LoginDemo())
+  return loginHost
+}
+const loginFill = (host, account, password) => {
+  host.querySelector('#ff-account').value = account
+  host.querySelector('#ff-password').value = password
+}
+
+await test('loginRendersBrandFormAndDemoFill', async () => {
+  localStorage.removeItem('chain-web.session')
+  localStorage.removeItem('chain-web.last-account')
+  $$('.toast').forEach((t) => t.remove())
+  const host = mountLogin()
+  assert.ok(host.querySelector('.login__showcase h1').textContent.includes('页面由基类渲染'))
+  assert.equal(host.querySelectorAll('.login__points li').length, 3)
+  assert.equal(host.querySelector('#ff-password').type, 'password')
+
+  host.querySelector('.input-affix__btn').click()
+  assert.equal(host.querySelector('#ff-password').type, 'text')
+  host.querySelector('.input-affix__btn').click()
+  assert.equal(host.querySelector('#ff-password').type, 'password')
+
+  const demoBtn = Array.from(host.querySelectorAll('.login__row button')).find((b) => b.textContent.includes('填入演示账号'))
+  demoBtn.click()
+  assert.equal(host.querySelector('#ff-account').value, 'admin')
+  assert.equal(host.querySelector('#ff-password').value, 'admin123')
+})
+
+await test('loginValidatesRequiredBeforeRequest', async () => {
+  const host = mountLogin()
+  host.querySelector('.login__submit').click()
+  await sleep(80)
+  assert.ok(host.querySelector('.form-field__err').textContent.includes('请填写'))
+  assert.equal(host.querySelector('.login__submit').disabled, false)
+  assert.equal(sessionMod.currentSession(), null)
+})
+
+await test('loginWrongPasswordShowsBannerAndKeepsForm', async () => {
+  const host = mountLogin()
+  loginFill(host, 'admin', 'wrong-pass')
+  host.querySelector('.login__submit').click()
+  await until(() => !host.querySelector('.login__error').hidden, 'error banner')
+  assert.ok(host.querySelector('.login__error').textContent.includes('账号或密码错误'))
+  assert.equal(host.querySelector('.login__submit').disabled, false)
+  assert.equal(sessionMod.currentSession(), null)
+  host.querySelector('#ff-password').value = 'x'
+  host.querySelector('#ff-password').dispatchEvent(new Event('input', { bubbles: true }))
+  assert.equal(host.querySelector('.login__error').hidden, true, 'typing clears banner')
+})
+
+await test('loginDisabledAccountRejected', async () => {
+  const host = mountLogin()
+  loginFill(host, 'staff1007', '123456')
+  host.querySelector('.login__submit').click()
+  await until(() => !host.querySelector('.login__error').hidden, 'disabled error')
+  assert.ok(host.querySelector('.login__error').textContent.includes('账号已停用'))
+  assert.equal(sessionMod.currentSession(), null)
+})
+
+await test('loginSuccessPersistsSessionRememberAndRedirects', async () => {
+  const host = mountLogin()
+  loginFill(host, 'admin', 'admin123')
+  host.querySelector('#login-remember').checked = true
+  host.querySelector('.login__submit').click()
+  await until(() => location.hash === '#/admin/overview', 'redirect to successRoute')
+  const s = sessionMod.currentSession()
+  assert.equal(s.account, 'admin')
+  assert.equal(s.name, '管理员')
+  assert.ok(s.token)
+  assert.ok(s.loginAt)
+  assert.equal(localStorage.getItem('chain-web.last-account'), 'admin')
+  assert.ok($('.toast__msg').textContent.includes('欢迎回来'))
+
+  const host2 = mountLogin()
+  assert.equal(host2.querySelector('#ff-account').value, 'admin', 'remembered account prefilled')
+  assert.equal(host2.querySelector('#login-remember').checked, true)
+})
+
+await test('shellShowsSessionUserAndLogoutReturnsToLogin', async () => {
+  const shell = buildShell()
+  const host = document.createElement('div')
+  document.body.append(host)
+  host.append(shell.root)
+  assert.ok(host.querySelector('.topbar__user').textContent.includes('管理员'))
+  assert.equal(host.querySelector('.avatar').textContent, '管')
+  host.querySelector('[aria-label="退出登录"]').click()
+  await until(() => $('.confirm'), 'logout confirm')
+  clickText('.confirm__footer button', '退出')
+  await until(() => sessionMod.currentSession() === null, 'session cleared')
+  await until(() => location.hash === '#/login', 'back to login route')
+  shell.root.remove()
+  host.remove()
+
+  const shell2 = buildShell()
+  const host2 = document.createElement('div')
+  document.body.append(host2)
+  host2.append(shell2.root)
+  const loginBtn = Array.from(host2.querySelectorAll('.topbar__right button')).find((b) => b.textContent === '登录')
+  assert.ok(loginBtn, 'anonymous shell offers login entry')
+  assert.equal(host2.querySelector('.topbar__user'), null)
+  shell2.root.remove()
+  host2.remove()
+  loginHost?.remove()
+  localStorage.removeItem('chain-web.last-account')
 })
 
 // ── 主题系统 ─────────────────────────────────────────
