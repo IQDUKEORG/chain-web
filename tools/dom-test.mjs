@@ -208,6 +208,31 @@ await test('treeSelectionFiltersListWithDescendants', async () => {
   await until(() => host.querySelector('.pager__total').textContent === '共 47 条', 'clear filter')
 })
 
+// ── hash 路由 ────────────────────────────────────────
+const { HashRouter } = await import('../dist/js/core/router.js')
+
+await test('routerMatchesRegistersFallbackAndStops', async () => {
+  const calls = []
+  const r = new HashRouter('#/home')
+  r.register('#/x', () => calls.push('x'))
+    .register('#/y', () => calls.push('y'))
+    .otherwise(() => calls.push(`fallback:${location.hash || '#/home'}`))
+  location.hash = '#/x'
+  await sleep(60) // 先 flush 设 hash 触发的 hashchange，避免与 start 的即时派发重复
+  r.start()
+  assert.deepEqual(calls, ['x'], 'start dispatches current hash')
+  location.hash = '#/y'
+  await until(() => calls.length === 2, 'hashchange routed')
+  assert.equal(calls[1], 'y')
+  r.navigate('#/unknown')
+  await until(() => calls.length === 3, 'navigate + fallback')
+  assert.equal(calls[2], 'fallback:#/unknown')
+  r.stop()
+  location.hash = '#/x'
+  await sleep(150)
+  assert.equal(calls.length, 3, 'stopped router ignores hashchange')
+})
+
 // ── 外壳菜单（接口驱动） ─────────────────────────────
 const { buildShell, setActiveMenu } = await import('../dist/js/core/shell.js')
 

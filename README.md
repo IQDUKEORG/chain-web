@@ -13,8 +13,8 @@
 | 4. layout + treelist | `TreeListPage` | 树接口、列表接口、过滤参数名、列 |
 | 5. 前端展示主页面 | `PortalPage` | 品牌、导航、用区块目录（hero/卡片/代码/数字/规则/CTA）拼装 |
 
-layout（左菜单 + 顶栏）由 `src/core/shell.ts` 提供，菜单从 `/api/menus` 接口加载（本地为 mock 种子），
-`src/core/app.ts` 负责 hash 路由切换内容区。
+layout（左菜单 + 顶栏）由 `src/core/shell.ts` 提供，菜单从 `/api/menus` 接口加载（本地为 mock 种子）；
+hash 路由独立在 `src/core/router.ts`（精确匹配 + otherwise 回退），`src/core/app.ts` 只做装配。
 
 ## 生成契约
 
@@ -29,7 +29,7 @@ layout（左菜单 + 顶栏）由 `src/core/shell.ts` 提供，菜单从 `/api/m
 ## 目录
 
 ```
-src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳（shell.ts）与路由（app.ts）
+src/core/        框架层：schema 类型、dom 助手、mock 接口、UI 基件、组件、页面基类、外壳（shell.ts）、路由（router.ts）、装配（app.ts）
 src/pages/       AI 生成层示例：overview / users / dict / depts / home
 styles/          SCSS：tokens / base / components / admin / portal
 tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.mjs 渲染器测试；contract-test.mjs 生成契约测试
@@ -40,7 +40,7 @@ tools/           serve.mjs 静态服务；smoke.mjs 数据层测试；dom-test.m
 ```bash
 npm install
 npm run build     # tsc + sass → dist/
-npm test          # 数据层 14 例 + jsdom 渲染器 15 例 + 生成契约 6 例
+npm test          # 数据层 14 例 + jsdom 渲染器 16 例 + 生成契约 6 例
 npm run serve     # http://localhost:5173/
 ```
 
@@ -51,6 +51,7 @@ npm run serve     # http://localhost:5173/
 - 新增必填校验、编辑合并、删除确认、**撤销恢复必须还原同一 id**
 - 字典主从切换与计数联动、树选过滤、只读查看、批量选择
 - 菜单接口加载：骨架屏 → 接口数据渲染、路由先到时激活态补同步、失败错误块与重试恢复
+- hash 路由：start 即派发当前 hash、注册表精确匹配、otherwise 回退、stop 后不再响应
 - 响应对象是快照，外部篡改不回写数据源（对齐框架「结果不可变」红线）
 - 生成契约：子类不得覆写封闭渲染方法、管理页配置可序列化、受控枚举与图标目录、AI 层 import 白名单
   （含反向用例：故意覆写 mount / 越界 import 必须被守卫拒绝）
